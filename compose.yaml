@@ -1,12 +1,11 @@
+
 services:
   frontend:
-    build:
-      context: ./restaurant-frontend
-      dockerfile: Dockerfile
+    image: ${DOCKERHUB_USERNAME}/restaurant-frontend:${FRONTEND_TAG}
     container_name: restaurant-frontend
     restart: unless-stopped
     ports:
-      - "8085:80"
+      - "80:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -14,9 +13,7 @@ services:
       - frontend-network
 
   backend:
-    build:
-      context: ./restaurant-backend
-      dockerfile: Dockerfile
+    image: ${DOCKERHUB_USERNAME}/restaurant-backend:${BACKEND_TAG}
     container_name: restaurant-backend
     restart: unless-stopped
     env_file:
@@ -45,8 +42,8 @@ services:
     container_name: restaurant-mongodb
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set MONGO_INITDB_ROOT_USERNAME in .env}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set MONGO_INITDB_ROOT_PASSWORD in .env}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set Mongo username}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set Mongo password}
     volumes:
       - mongodb-data:/data/db
     healthcheck:
@@ -68,6 +65,3 @@ networks:
 
 volumes:
   mongodb-data:
-    # Reuses the MongoDB volume created by the earlier project directory.
-    # Keep this name unless you intentionally want a separate database.
-    # name: 02_stucture_3tier_project_mongodb-data
