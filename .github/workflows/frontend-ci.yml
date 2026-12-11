@@ -1,0 +1,29 @@
+name: Frontend CI
+on: 
+  push:
+    branches:
+        - develp
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+        # step 1: checkout repository
+        - name: Checkout code
+          uses: actions/checkout@v4
+        
+          # STEP 2: Setup nodejs on the runner machine 
+        - name: Set up Node.js
+          uses: actions/setup-node@v4
+          with: 
+            node-version: 22
+
+          # STEP 3: Install npm dependencies
+        - name: Install npm dependencies
+          run: npm ci
+        
+          # STEP 4: Build React vite Frontend
+        - name: Build React Fronted
+          run: npm build
+
+
