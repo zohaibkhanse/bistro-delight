@@ -1,11 +1,14 @@
+
 name: Bistro Delight - Frontend CI
-on: 
+
+on:
   push:
     branches:
-        - develop
+      - develop
     paths:
       - "restaurant-frontend/**"
       - ".github/workflows/frontend-ci.yml"
+
   pull_request:
     branches:
       - develop
@@ -14,48 +17,45 @@ on:
       - ".github/workflows/frontend-ci.yml"
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
   frontend-build:
-    name: Build Frontend application
+    name: Build React Frontend
     runs-on: ubuntu-latest
-    
-    steps:
-        # step 1: checkout repository
-        - name: Checkout code
-          uses: actions/checkout@v4
-        
-          # STEP 2: Setup nodejs on the runner machine 
-        - name: Set up Node.js
-          uses: actions/setup-node@v4
-          with: 
-            node-version: 22
-            cache: npm
-            cache-dependency-path: restaurant-frontend/package-lock.json
 
-          # STEP 3: Install npm dependencies
-        - name: Install Dependencies
-          run: npm ci
-        
-          # STEP 4: Build React vite Frontend
-        - name: Build React Application
-          run: npm run build
-        
-          # Verify dist production files
-        - name: Verify Production
-          run: test -f dist/index.html
-  
-  # JOB 2: Publishing docker image
+    defaults:
+      run:
+        working-directory: restaurant-frontend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: restaurant-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build React application
+        run: npm run build
+
+      - name: Verify production build
+        run: test -f dist/index.html
+
   docker-publish:
     name: Build and Push Frontend Image
-    # Do not execute this job unless the frontend-build job succeeds.
     needs: frontend-build
     runs-on: ubuntu-latest
 
-    # publish docker image into docker hub repository
+    # Do not publish images from pull requests.
     if: github.event_name == 'push'
-    
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -63,18 +63,17 @@ jobs:
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{secrets.DOCKERHUB_USERNAME}}
-          password: ${{secrets.DOCKERHUB_TOKEN}}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Setup Docker Buildx 
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: ./restaurant-frontend
           push: true
           tags: |
-            ${{secrets.DOCKERHUB_USERNAME}}/restaurant-frontend:${{github.sha}}
-            ${{secrets.DOCKERHUB_USERNAME}}/restaurant-frontend:develop
-
-    
-
-
+            ${{ secrets.DOCKERHUB_USERNAME }}/restaurant-frontend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/restaurant-frontend:develop
