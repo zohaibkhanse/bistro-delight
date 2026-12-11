@@ -1,12 +1,26 @@
-name: Frontend CI
+name: Bistro Delight - Frontend CI
 on: 
   push:
     branches:
         - develp
+    paths:
+      - "restaurant-frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "restaurant-frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+
+permissions:
+    contents: read
 
 jobs:
-  build:
+  frontend-build:
+    name: Build Frontend application
     runs-on: ubuntu-latest
+    
     steps:
         # step 1: checkout repository
         - name: Checkout code
@@ -17,13 +31,50 @@ jobs:
           uses: actions/setup-node@v4
           with: 
             node-version: 22
+            cache: npm
+            cache-dependency-path: restaurant-frontend/package-lock.json
 
           # STEP 3: Install npm dependencies
-        - name: Install npm dependencies
+        - name: Install Dependencies
           run: npm ci
         
           # STEP 4: Build React vite Frontend
-        - name: Build React Fronted
-          run: npm build
+        - name: Build React Application
+          run: npm run build
+        
+          # Verify dist production files
+        - name: Verify Production
+          run: test -f dist/index.html
+  
+  # JOB 2: Publishing docker image
+  docker-publish:
+    name: Build and Push Frontend Image
+    # Do not execute this job unless the frontend-build job succeeds.
+    needs: frontend-build
+    runs-on: ubuntu-latest
+
+    # publish docker image into docker hub repository
+    if: github.event_name == 'push'
+    
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{secrets.DOCKERHUB_USERNAME}}
+          password: ${{secrets.DOCKERHUB_TOKEN}}
+
+      - name: Setup Docker Buildx 
+        uses: docker/build-push-action@v6
+        with:
+          context: ./restaurant-frontend
+          push: true
+          tags: |
+            ${{secrets.DOCKERHUB_USERNAME}}/restaurant-frontend:${{github.sha}}
+            ${{secrets.DOCKERHUB_USERNAME}}/restaurant-frontend:develop
+
+    
 
 
