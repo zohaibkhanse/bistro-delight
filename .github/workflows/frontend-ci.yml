@@ -2,7 +2,7 @@ name: Bistro Delight - Frontend CI
 on: 
   push:
     branches:
-        - develp
+        - develop
     paths:
       - "restaurant-frontend/**"
       - ".github/workflows/frontend-ci.yml"
