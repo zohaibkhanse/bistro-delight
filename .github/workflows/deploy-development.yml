@@ -116,7 +116,47 @@ jobs:
           DEPLOY_SCRIPT=$(cat <<'SCRIPT'
           set -Eeuo pipefail
 
+          
           cd /home/ubuntu/bistro-delight
+
+          ENV_FILE="/home/ubuntu/bistro-delight/.env"
+          COMPOSE="docker compose --env-file ${ENV_FILE}"
+
+          cp -p "$ENV_FILE" .env.deploy-backup
+
+          update_tag() {
+          key="$1"
+          value="$2"
+
+          if grep -q "^${key}=" "$ENV_FILE"; then
+            sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
+          else
+            printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+            fi
+          }
+
+          rollback() {
+            echo "Deployment failed. Restoring previous image tags."
+            cp -p .env.deploy-backup "$ENV_FILE"
+            $COMPOSE up -d
+          }
+
+          update_tag FRONTEND_TAG "$DEPLOY_SHA"
+          update_tag BACKEND_TAG "$DEPLOY_SHA"
+
+          echo "Resolved image references:"
+          $COMPOSE config --images
+
+          if ! $COMPOSE pull frontend backend; then
+            rollback
+            exit 1
+          fi
+
+          if ! $COMPOSE up -d; then
+            rollback
+            exit 1
+          fi
+
 
           cp -p .env .env.deploy-backup
 
