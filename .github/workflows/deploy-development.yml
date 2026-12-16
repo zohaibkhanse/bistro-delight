@@ -137,8 +137,8 @@ jobs:
             docker compose up -d
           }
 
-          update_tag FRONTEND_TAG "${GITHUB_SHA}"
-          update_tag BACKEND_TAG "${GITHUB_SHA}"
+          update_tag FRONTEND_TAG "${DEPLOY_SHA}}"
+          update_tag BACKEND_TAG "${DEPLOY_SHA}}"
 
           if ! docker compose pull frontend backend; then
             rollback
@@ -177,8 +177,8 @@ jobs:
           docker compose ps
           SCRIPT
           )
+          DEPLOY_SCRIPT="DEPLOY_SHA='${GITHUB_SHA}'"$'\n'"${DEPLOY_SCRIPT}"
 
-          export GITHUB_SHA="${GITHUB_SHA}"
 
           jq -n --arg command "$DEPLOY_SCRIPT" \
             '{commands: [$command]}' > ssm-parameters.json
