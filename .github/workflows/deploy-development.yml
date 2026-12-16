@@ -171,25 +171,6 @@ jobs:
             fi
           }
 
-          rollback() {
-            echo "Deployment failed. Restoring previous image tags."
-            cp -p .env.deploy-backup .env
-            docker compose up -d
-          }
-
-          update_tag FRONTEND_TAG "${DEPLOY_SHA}}"
-          update_tag BACKEND_TAG "${DEPLOY_SHA}}"
-
-          if ! docker compose pull frontend backend; then
-            rollback
-            exit 1
-          fi
-
-          if ! docker compose up -d; then
-            rollback
-            exit 1
-          fi
-
           HEALTHY=false
 
           for attempt in $(seq 1 30); do
