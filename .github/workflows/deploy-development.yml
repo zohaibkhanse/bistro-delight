@@ -49,7 +49,7 @@ env:
   AWS_REGION: us-east-2
 
   # AWS EC2 Development instance that will receive deployment.
-  EC2_INSTANCE_ID: i-0cccf5be02d181c96
+  EC2_INSTANCE_ID: i-0abf8936088d60fd9
 
   # IAM role assumed by GitHub Actions through OIDC.
   AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroGitHubDeployRole
