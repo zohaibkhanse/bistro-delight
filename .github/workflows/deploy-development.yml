@@ -290,6 +290,10 @@ jobs:
           #
           # Quoted SCRIPT prevents premature variable expansion
           # on the GitHub Actions runner.
+      - name: Deploy to Development EC2 through SSM
+        shell: bash
+        run: |
+              set -euo pipefail
 
               DEPLOY_SCRIPT=$(cat <<'SCRIPT'
 
