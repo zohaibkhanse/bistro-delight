@@ -17,7 +17,7 @@ services:
     container_name: restaurant-backend
     restart: unless-stopped
     env_file:
-      - .backend.env
+      - backend.env
     expose:
       - "5000"
     depends_on:
