@@ -20,7 +20,7 @@ concurrency:
 env:
   AWS_REGION: us-east-2
   EC2_INSTANCE_ID: i-03c8c7523ede5bb80
-  AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroStagingGitHubDeployRole
+  AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroStagingEC2SSMRole
 
 jobs:
   deploy-staging:
