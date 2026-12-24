@@ -18,9 +18,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: us-east-2
-  EC2_INSTANCE_ID: i-03c8c7523ede5bb80
-  AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroStagingGitHubDeployRole
+  AWS_REGION: ${{secrets.AWS_REGION}}
+  EC2_INSTANCE_ID: ${{secrets.STAG_EC2_INSTANCE_ID}}
+  AWS_ROLE_ARN: ${{secrets.STAG_AWS_ROLE_ARN}}
 
 jobs:
   deploy-staging:

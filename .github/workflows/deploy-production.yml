@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: us-east-2
-  EC2_INSTANCE_ID: i-09e21a8de274e0e95
-  AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroProductionGitHubDeployRole
+  AWS_REGION: ${{secrets.AWS_REGION}}
+  EC2_INSTANCE_ID: ${{secrets.PROD_EC2_INSTANCE_ID}}
+  AWS_ROLE_ARN: ${{secrets.PROD_AWS_ROLE_ARN}}
 
 jobs:
   deploy-production:
