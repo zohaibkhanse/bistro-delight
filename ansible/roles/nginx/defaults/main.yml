@@ -1,0 +1,5 @@
+---
+nginx_package: nginx
+nginx_service: nginx
+nginx_service_state: started
+nginx_service_enabled: true

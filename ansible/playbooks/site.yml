@@ -1,0 +1,10 @@
+---
+- name: Configure all Bistro Delight servers
+  hosts: all
+  become: true
+
+  roles:
+    - common
+    - docker
+    - nginx
+    - certbot

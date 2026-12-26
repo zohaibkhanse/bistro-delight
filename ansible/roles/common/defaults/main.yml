@@ -1,0 +1,13 @@
+---
+common_timezone: Asia/Karachi
+
+common_packages:
+  - curl
+  - wget
+  - git
+  - unzip
+  - htop
+  - vim
+  - ca-certificates
+  - gnupg
+  - software-properties-common
