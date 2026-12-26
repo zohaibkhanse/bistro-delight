@@ -46,14 +46,13 @@ permissions:
 # Available to all jobs and steps in this workflow.
 # ------------------------------------------------------------
 env:
-  AWS_REGION: us-east-2
+  AWS_REGION: ${{secrets.AWS_REGION}}
 
   # AWS EC2 Development instance that will receive deployment.
-  EC2_INSTANCE_ID: i-03c8c7523ede5bb80
+  EC2_INSTANCE_ID: ${{secrets.DEV_EC2_INSTANCE_ID}}
 
   # IAM role assumed by GitHub Actions through OIDC.
-  AWS_ROLE_ARN: arn:aws:iam::245713705571:role/BistroGitHubDeployRole
-
+  AWS_ROLE_ARN: ${{secrets.DEV_AWS_ROLE_ARN}}
 
 jobs:
 
