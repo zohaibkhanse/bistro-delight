@@ -300,11 +300,25 @@ jobs:
       # STEP 8: DEPLOY USING ANSIBLE THROUGH AWS SSM
       # ======================================================
 
-      - name: Deploy Bistro Delight using Ansible
-        env:
-          DEPLOYMENT_SHA: ${{ github.sha }}
+      - name: Install Ansible AWS collection
         run: |
-          ansible-playbook \
-            -i ansible/inventory/ssm-development.yml \
-            ansible/playbooks/deploy-development.yml \
-            -e "deployment_image_tag=${DEPLOYMENT_SHA}"
+          for attempt in 1 2 3 4 5; do
+            echo "Installing amazon.aws collection - attempt $attempt"
+
+            if ansible-galaxy collection install \
+              amazon.aws:==11.4.0 \
+              --timeout 120; then
+              echo "Ansible AWS collection installed successfully."
+              break
+            fi
+
+            if [ "$attempt" -eq 5 ]; then
+              echo "Collection installation failed after 5 attempts."
+              exit 1
+            fi
+
+            echo "Installation failed. Retrying in 15 seconds..."
+            sleep 15
+          done
+
+          ansible-galaxy collection list amazon.aws
