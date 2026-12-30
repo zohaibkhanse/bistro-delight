@@ -4,7 +4,31 @@
   become: true
 
   roles:
-    - common
-    - docker
-    - nginx
-    - certbot
+    - role: common
+      tags:
+        - common
+
+    - role: docker
+      tags:
+        - docker
+
+  tasks:
+    - name: Configure Nginx bootstrap
+      ansible.builtin.import_role:
+        name: nginx
+        tasks_from: bootstrap
+      tags:
+        - nginx_bootstrap
+
+    - name: Obtain SSL certificates
+      ansible.builtin.import_role:
+        name: certbot
+      tags:
+        - certbot
+
+    - name: Configure final HTTPS
+      ansible.builtin.import_role:
+        name: nginx
+        tasks_from: finalize
+      tags:
+        - nginx

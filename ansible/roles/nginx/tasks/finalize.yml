@@ -1,0 +1,26 @@
+---
+- name: Check whether SSL certificate exists
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ nginx_server_name }}/fullchain.pem"
+  register: nginx_ssl_certificate
+
+- name: Verify SSL certificate exists
+  ansible.builtin.assert:
+    that:
+      - nginx_ssl_certificate.stat.exists
+    fail_msg: "SSL certificate missing for {{ nginx_server_name }}. Cannot deploy HTTPS configuration."
+
+- name: Deploy final HTTPS configuration
+  ansible.builtin.template:
+    src: bistro.conf.j2
+    dest: /etc/nginx/sites-available/bistro.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Ensure Nginx is running and enabled
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: true

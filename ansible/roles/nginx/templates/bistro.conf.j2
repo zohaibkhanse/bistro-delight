@@ -1,3 +1,4 @@
+
 # HTTP server: ACME challenge and HTTPS redirection
 server {
     listen 80;
@@ -7,6 +8,8 @@ server {
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
+        default_type "text/plain";
+        try_files $uri =404;
     }
 
     location / {

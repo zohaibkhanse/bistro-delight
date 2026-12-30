@@ -1,0 +1,41 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: "{{ nginx_package }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check whether SSL certificate exists
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ nginx_server_name }}/fullchain.pem"
+  register: nginx_ssl_certificate
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Deploy HTTP bootstrap configuration
+  ansible.builtin.template:
+    src: bistro-http.conf.j2
+    dest: /etc/nginx/sites-available/bistro.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: not nginx_ssl_certificate.stat.exists
+  notify: Reload Nginx
+
+- name: Enable Bistro Delight Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/bistro.conf
+    dest: /etc/nginx/sites-enabled/bistro.conf
+    state: link
+  notify: Reload Nginx
+
+- name: Ensure Nginx is running and enabled
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: true

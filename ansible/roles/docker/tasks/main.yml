@@ -15,11 +15,14 @@
     state: directory
     mode: "0755"
 
+
 - name: Download Docker official GPG key
   ansible.builtin.get_url:
     url: https://download.docker.com/linux/ubuntu/gpg
     dest: /etc/apt/keyrings/docker.asc
     mode: "0644"
+    force: false
+
 
 - name: Add official Docker APT repository
   ansible.builtin.deb822_repository:
@@ -37,6 +40,13 @@
     signed_by: /etc/apt/keyrings/docker.asc
     state: present
     enabled: true
+  register: docker_repository
+
+- name: Refresh APT cache after Docker repository changes
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 0
+  when: docker_repository.changed
 
 - name: Install Docker Engine and Compose plugin
   ansible.builtin.apt:

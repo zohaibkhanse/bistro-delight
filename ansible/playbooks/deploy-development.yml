@@ -1,0 +1,129 @@
+---
+- name: Deploy Bistro Delight to Development
+  hosts: development
+  become: true
+  gather_facts: true
+
+  vars:
+    deployment_directory: /home/ubuntu/bistro-delight
+    deployment_compose_file: compose.yml
+    deployment_image_tag: ""
+
+    deployment_env_file: "{{ deployment_directory }}/.env"
+    deployment_backup_file: >-
+      {{ deployment_directory }}/.env.backup-{{ ansible_facts['date_time']['epoch'] }}
+
+  tasks:
+    - name: Validate deployment image tag
+      ansible.builtin.assert:
+        that:
+          - deployment_image_tag | length == 40
+          - deployment_image_tag is match('^[a-f0-9]{40}$')
+        fail_msg: "Provide a valid 40-character Git commit SHA using deployment_image_tag."
+
+    - name: Verify deployment files exist
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ deployment_env_file }}"
+        - "{{ deployment_directory }}/backend.env"
+        - "{{ deployment_directory }}/{{ deployment_compose_file }}"
+      register: deployment_files
+
+    - name: Ensure all deployment files exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "Required deployment file is missing: {{ item.item }}"
+      loop: "{{ deployment_files.results }}"
+
+    - name: Validate existing Compose configuration
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - -f
+          - "{{ deployment_compose_file }}"
+          - config
+          - --quiet
+      args:
+        chdir: "{{ deployment_directory }}"
+      changed_when: false
+
+    - name: Back up current environment file
+      block:
+        - name: Create environment backup
+          ansible.builtin.copy:
+            src: "{{ deployment_env_file }}"
+            dest: "{{ deployment_backup_file }}"
+            remote_src: true
+            mode: preserve
+
+        - name: Update frontend image tag
+          ansible.builtin.lineinfile:
+            path: "{{ deployment_env_file }}"
+            regexp: '^FRONTEND_TAG='
+            line: "FRONTEND_TAG={{ deployment_image_tag }}"
+
+        - name: Update backend image tag
+          ansible.builtin.lineinfile:
+            path: "{{ deployment_env_file }}"
+            regexp: '^BACKEND_TAG='
+            line: "BACKEND_TAG={{ deployment_image_tag }}"
+
+        - name: Pull new application images
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -f
+              - "{{ deployment_compose_file }}"
+              - pull
+              - frontend
+              - backend
+          args:
+            chdir: "{{ deployment_directory }}"
+
+
+        - name: Deploy and wait for application readiness
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -f
+              - "{{ deployment_compose_file }}"
+              - up
+              - -d
+              - --wait
+              - --wait-timeout
+              - "180"
+          args:
+            chdir: "{{ deployment_directory }}"
+
+        - name: Report successful deployment
+          ansible.builtin.debug:
+            msg: "Bistro Delight deployed successfully with image tag {{ deployment_image_tag }}"
+
+      rescue:
+        - name: Restore previous environment file
+          ansible.builtin.copy:
+            src: "{{ deployment_backup_file }}"
+            dest: "{{ deployment_env_file }}"
+            remote_src: true
+            mode: preserve
+
+        - name: Restore previous application containers
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -f
+              - "{{ deployment_compose_file }}"
+              - up
+              - -d
+          args:
+            chdir: "{{ deployment_directory }}"
+
+        - name: Fail deployment after rollback
+          ansible.builtin.fail:
+            msg: "Deployment failed. Previous image tags have been restored."
