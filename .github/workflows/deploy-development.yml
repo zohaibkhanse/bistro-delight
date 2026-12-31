@@ -281,9 +281,22 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ansible-core boto3 botocore
 
-      - name: Install Ansible AWS collection
+      - name: Verify Ansible AWS collection archive
         run: |
-          ansible-galaxy collection install amazon.aws
+          echo "15ff2e9328cf510090fa13f1b618ab2d6c16840f35677808f51aa42f790a5a40  ansible/collections/amazon-aws-11.4.0.tar.gz" \
+            | sha256sum --check
+
+      - name: Install Ansible AWS collection locally
+        run: |
+          ansible-galaxy collection install \
+            ansible/collections/amazon-aws-11.4.0.tar.gz \
+            -p "$HOME/.ansible/collections" \
+            --force
+
+      - name: Verify Ansible AWS connection plugin
+        run: |
+          ansible-doc -t connection amazon.aws.aws_ssm
+
 
       - name: Install AWS Session Manager plugin
         run: |
@@ -299,26 +312,9 @@ jobs:
       # ======================================================
       # STEP 8: DEPLOY USING ANSIBLE THROUGH AWS SSM
       # ======================================================
-
-      - name: Install Ansible AWS collection
+      - name: Deploy to Development EC2
         run: |
-          for attempt in 1 2 3 4 5; do
-            echo "Installing amazon.aws collection - attempt $attempt"
-
-            if ansible-galaxy collection install \
-              amazon.aws:==11.4.0 \
-              --timeout 120; then
-              echo "Ansible AWS collection installed successfully."
-              break
-            fi
-
-            if [ "$attempt" -eq 5 ]; then
-              echo "Collection installation failed after 5 attempts."
-              exit 1
-            fi
-
-            echo "Installation failed. Retrying in 15 seconds..."
-            sleep 15
-          done
-
-          ansible-galaxy collection list amazon.aws
+          ansible-playbook \
+            -i ansible/inventory/ssm-development.yml \
+            ansible/playbooks/deploy-development.yml \
+            -e "deployment_image_tag=${GITHUB_SHA}"
