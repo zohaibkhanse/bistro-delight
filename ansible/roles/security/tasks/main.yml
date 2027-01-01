@@ -1,0 +1,37 @@
+---
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure default incoming firewall policy
+  community.general.ufw:
+    direction: incoming
+    policy: "{{ security_ufw_default_incoming }}"
+
+- name: Configure default outgoing firewall policy
+  community.general.ufw:
+    direction: outgoing
+    policy: "{{ security_ufw_default_outgoing }}"
+
+- name: Allow public application ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ security_allowed_tcp_ports }}"
+
+- name: Allow SSH from trusted CIDRs
+  community.general.ufw:
+    rule: allow
+    port: "{{ security_ssh_port }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+  loop: "{{ security_ssh_allowed_cidrs }}"
+
+- name: Enable UFW firewall
+  community.general.ufw:
+    state: enabled
+  when: security_ufw_enabled | bool

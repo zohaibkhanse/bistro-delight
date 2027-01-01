@@ -1,0 +1,16 @@
+---
+security_ufw_enabled: true
+
+security_ufw_default_incoming: deny
+security_ufw_default_outgoing: allow
+
+security_allowed_tcp_ports:
+  - 80
+  - 443
+
+# Empty means SSH is not allowed through UFW.
+# Add your trusted public IP/CIDR when SSH access is required.
+security_ssh_allowed_cidrs: 
+  - 72.255.7.100/32
+  
+security_ssh_port: 22

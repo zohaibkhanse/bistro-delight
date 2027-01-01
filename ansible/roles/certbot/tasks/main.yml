@@ -1,5 +1,13 @@
 ---
-- name: Install Certbot and Nginx plugin
+- name: Validate Certbot configuration
+  ansible.builtin.assert:
+    that:
+      - certbot_email | length > 0
+      - nginx_server_name | length > 0
+      - certbot_webroot | length > 0
+    fail_msg: "Certbot email, domain and webroot must be configured."
+
+- name: Install Certbot
   ansible.builtin.apt:
     name: "{{ certbot_packages }}"
     state: present
@@ -14,7 +22,7 @@
     group: www-data
     mode: "0755"
 
-- name: Request Let's Encrypt SSL certificate
+- name: Request Let's Encrypt production certificate
   ansible.builtin.command:
     argv:
       - certbot
@@ -29,8 +37,29 @@
       - --agree-tos
       - --non-interactive
       - --keep-until-expiring
-  register: certbot_result
-  changed_when: "'Successfully received certificate' in certbot_result.stdout"
+  when: not (certbot_staging | bool)
+  register: certbot_production_result
+  changed_when: "'Successfully received certificate' in certbot_production_result.stdout"
+
+- name: Request Let's Encrypt staging certificate
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - certonly
+      - --webroot
+      - --webroot-path
+      - "{{ certbot_webroot }}"
+      - --domain
+      - "{{ nginx_server_name }}"
+      - --email
+      - "{{ certbot_email }}"
+      - --agree-tos
+      - --non-interactive
+      - --keep-until-expiring
+      - --test-cert
+  when: certbot_staging | bool
+  register: certbot_staging_result
+  changed_when: "'Successfully received certificate' in certbot_staging_result.stdout"
 
 - name: Create Certbot renewal deploy hook directory
   ansible.builtin.file:
@@ -40,7 +69,7 @@
     group: root
     mode: "0755"
 
-- name: Configure Nginx reload after certificate renewal
+- name: Configure safe Nginx reload after certificate renewal
   ansible.builtin.copy:
     dest: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
     owner: root
@@ -48,7 +77,9 @@
     mode: "0755"
     content: |
       #!/bin/sh
-      systemctl reload nginx
+      set -eu
+      /usr/sbin/nginx -t
+      /bin/systemctl reload nginx
 
 - name: Enable Certbot automatic renewal timer
   ansible.builtin.systemd:

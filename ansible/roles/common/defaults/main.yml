@@ -11,3 +11,4 @@ common_packages:
   - ca-certificates
   - gnupg
   - software-properties-common
+common_upgrade_packages: false

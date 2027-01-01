@@ -1,9 +1,8 @@
 ---
 certbot_packages:
   - certbot
-  - python3-certbot-nginx
 
-certbot_email: zohaibkhanse@gmail.com
+certbot_email: zohaibedgeyoutube@gmail.com
 certbot_plugin: nginx
 certbot_staging: false
 certbot_webroot: /var/www/certbot

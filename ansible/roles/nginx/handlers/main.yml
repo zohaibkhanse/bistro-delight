@@ -1,10 +1,9 @@
 ---
-- name: Reload Nginx
-  ansible.builtin.service:
-    name: "{{ nginx_service }}"
-    state: reloaded
-
-- name: Restart Nginx
-  ansible.builtin.service:
-    name: "{{ nginx_service }}"
-    state: restarted
+- name: Validate and reload Nginx
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -c
+      - "nginx -t && systemctl reload nginx"
+  changed_when: true
+  listen: Reload Nginx

@@ -32,3 +32,9 @@
         tasks_from: finalize
       tags:
         - nginx
+        
+    - name: Configure host firewall
+      ansible.builtin.import_role:
+        name: security
+      tags:
+        - security

@@ -36,7 +36,7 @@
     components:
       - stable
     architectures:
-      - amd64
+      - "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
     signed_by: /etc/apt/keyrings/docker.asc
     state: present
     enabled: true

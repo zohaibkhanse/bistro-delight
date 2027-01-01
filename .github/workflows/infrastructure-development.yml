@@ -1,0 +1,122 @@
+
+name: Configure Development Infrastructure
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - "ansible/**"
+      - ".github/workflows/infrastructure-development.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: development-infrastructure
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  EC2_INSTANCE_ID: ${{ secrets.DEV_EC2_INSTANCE_ID }}
+  AWS_ROLE_ARN: ${{ secrets.DEV_AWS_ROLE_ARN }}
+  ANSIBLE_CONFIG: ansible/ansible.cfg
+
+jobs:
+  configure-development:
+    name: Configure Development EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible and AWS dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ansible-core boto3 botocore
+
+      - name: Verify AWS collection archive
+        run: |
+          echo "15ff2e9328cf510090fa13f1b618ab2d6c16840f35677808f51aa42f790a5a40  ansible/collections/amazon-aws-11.4.0.tar.gz" \
+            | sha256sum --check
+
+      - name: Install Ansible collections
+        run: |
+          ansible-galaxy collection install \
+            ansible/collections/amazon-aws-11.4.0.tar.gz \
+            -p "$HOME/.ansible/collections"
+
+          ansible-galaxy collection install \
+            community.general \
+            -p "$HOME/.ansible/collections"
+
+      - name: Verify Ansible SSM connection plugin
+        run: |
+          ansible-doc -t connection amazon.aws.aws_ssm
+
+      - name: Install AWS Session Manager plugin
+        run: |
+          curl -fsSL \
+            "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" \
+            -o /tmp/session-manager-plugin.deb
+
+          sudo dpkg -i /tmp/session-manager-plugin.deb
+          session-manager-plugin --version
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: BistroDevelopmentInfrastructure
+
+      - name: Verify AWS identity and EC2 SSM status
+        run: |
+          aws sts get-caller-identity
+
+          aws ssm describe-instance-information \
+            --region "$AWS_REGION" \
+            --filters "Key=InstanceIds,Values=$EC2_INSTANCE_ID" \
+            --query 'InstanceInformationList[].{InstanceId:InstanceId,PingStatus:PingStatus}' \
+            --output table
+
+          STATUS=$(aws ssm describe-instance-information \
+            --region "$AWS_REGION" \
+            --filters "Key=InstanceIds,Values=$EC2_INSTANCE_ID" \
+            --query 'InstanceInformationList[0].PingStatus' \
+            --output text)
+
+          if [ "$STATUS" != "Online" ]; then
+            echo "Development EC2 is not online in SSM. Status: $STATUS"
+            exit 1
+          fi
+
+      - name: Validate Ansible playbook
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/ssm-development.yml \
+            ansible/playbooks/site.yml \
+            --limit development \
+            --syntax-check
+
+      - name: Configure Development infrastructure
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/ssm-development.yml \
+            ansible/playbooks/site.yml \
+            --limit development
+
+      - name: Report infrastructure configuration
+        if: success()
+        run: |
+          echo "Development infrastructure configuration completed successfully."
